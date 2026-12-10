@@ -85,6 +85,15 @@ export class ConflictError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(
+    message = 'Too many authentication attempts. Please try again later.',
+    code: ErrorCode = ErrorCodes.RATE_LIMITED,
+  ) {
+    super(429, code, message);
+  }
+}
+
 export class ServiceUnavailableError extends AppError {
   constructor(
     message = 'Service temporarily unavailable',

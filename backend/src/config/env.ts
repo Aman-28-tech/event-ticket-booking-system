@@ -43,6 +43,8 @@ export const envSchema = z.object({
     .regex(jwtDurationRegex, 'JWT_EXPIRES_IN must be a valid duration such as 1d or 12h')
     .default('1d'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(14).default(12),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(30),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(86_400_000).default(900_000),
   DATABASE_URL: z
     .string()
     .url('DATABASE_URL must be a valid PostgreSQL connection URI'),

@@ -14,13 +14,21 @@
 import type { PrismaClient } from '@prisma/client';
 import { Router } from 'express';
 import { getEnv } from '../../config/env';
+import {
+  createRateLimitMiddleware,
+  type RateLimitOptions,
+} from '../../shared/middleware/rate-limit.middleware';
 import { validate } from '../../shared/middleware/validate.middleware';
 import { AuthController } from './auth.controller';
 import { PrismaAuthRepository } from './auth.repository';
 import { loginSchema, registerSchema } from './auth.schema';
 import { AuthService } from './auth.service';
 
-export function createAuthRouter(prisma: PrismaClient): Router {
+export interface AuthRouterOptions {
+  readonly rateLimit?: RateLimitOptions;
+}
+
+export function createAuthRouter(prisma: PrismaClient, options: AuthRouterOptions = {}): Router {
   const env = getEnv();
   const repository = new PrismaAuthRepository(prisma);
   const service = new AuthService(repository, {
@@ -29,8 +37,15 @@ export function createAuthRouter(prisma: PrismaClient): Router {
     bcryptSaltRounds: env.BCRYPT_SALT_ROUNDS,
   });
   const controller = new AuthController(service);
+  const authRateLimiter = createRateLimitMiddleware(
+    options.rateLimit ?? {
+      maxRequests: env.AUTH_RATE_LIMIT_MAX,
+      windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+    },
+  );
 
   const router = Router();
+  router.use(authRateLimiter);
   router.post('/register', validate({ body: registerSchema }), controller.register);
   router.post('/login', validate({ body: loginSchema }), controller.login);
   return router;

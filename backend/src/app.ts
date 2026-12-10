@@ -29,9 +29,11 @@ import {
   errorHandlerMiddleware,
   notFoundMiddleware,
 } from './shared/middleware/error-handler.middleware';
+import type { RateLimitOptions } from './shared/middleware/rate-limit.middleware';
 
 export interface CreateAppOptions {
   readonly prisma?: PrismaClient;
+  readonly authRateLimit?: RateLimitOptions;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -69,7 +71,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     sendSuccess(res, { status: 'ok', database: 'connected' });
   });
 
-  app.use('/api/auth', createAuthRouter(prisma));
+  app.use('/api/auth', createAuthRouter(prisma, { rateLimit: options.authRateLimit }));
   app.use('/api/events', createEventRouter(prisma));
   app.use('/api', createBookingRouter(prisma));
 
