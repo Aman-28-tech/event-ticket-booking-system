@@ -22,18 +22,23 @@ import type {
 } from './booking.schema';
 import type { BookingService } from './booking.service';
 
+function requireUserId(req: Request): string {
+  if (!req.user) {
+    throw new UnauthorizedError();
+  }
+  return req.user.id;
+}
+
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
   book = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
+      const userId = requireUserId(req);
       const { id: eventId } = req.params as BookingResourceIdParamDto;
       const { tickets } = req.body as BookTicketsDto;
       const booking = await this.bookingService.bookTickets({
-        userId: req.user.id,
+        userId,
         eventId,
         tickets,
       });
@@ -56,10 +61,8 @@ export class BookingController {
 
   getMyBookings = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
-      const bookings = await this.bookingService.getMyBookings(req.user.id);
+      const userId = requireUserId(req);
+      const bookings = await this.bookingService.getMyBookings(userId);
       sendSuccess(res, bookings, 200);
     } catch (err) {
       next(err);
@@ -68,13 +71,11 @@ export class BookingController {
 
   cancel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError();
-      }
+      const userId = requireUserId(req);
       const { id: bookingId } = req.params as BookingResourceIdParamDto;
       const cancelled = await this.bookingService.cancelBooking({
         bookingId,
-        userId: req.user.id,
+        userId,
       });
       sendSuccess(res, cancelled, 200);
     } catch (err) {
