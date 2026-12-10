@@ -37,8 +37,8 @@ All endpoints (except `POST /api/auth/register`, `POST /api/auth/login`, and `GE
 | # | Method & Path | Auth / Role | Success | Primary Error Codes |
 | :--- | :--- | :--- | :--- | :--- |
 | 0 | `GET /api/health` | Public | `200` | `503` (`DATABASE_UNAVAILABLE`) |
-| 1 | `POST /api/auth/register` | Public | `201` | `400` (`VALIDATION_ERROR`), `409` (`EMAIL_ALREADY_EXISTS`) |
-| 2 | `POST /api/auth/login` | Public | `200` | `400` (`VALIDATION_ERROR`), `401` (`INVALID_CREDENTIALS`) |
+| 1 | `POST /api/auth/register` | Public | `201` | `400` (`VALIDATION_ERROR`), `409` (`EMAIL_ALREADY_EXISTS`), `429` (`RATE_LIMITED`) |
+| 2 | `POST /api/auth/login` | Public | `200` | `400` (`VALIDATION_ERROR`), `401` (`INVALID_CREDENTIALS`), `429` (`RATE_LIMITED`) |
 | 3 | `POST /api/events` | JWT + `ADMIN` | `201` | `400`, `401`, `403`, `409` (`DUPLICATE_EVENT_CODE`) |
 | 4 | `GET /api/events` | JWT | `200` | `401` |
 | 5 | `GET /api/events/search` | JWT | `200` | `400` (`INVALID_SEARCH_RANGE`), `401` |
@@ -84,7 +84,7 @@ All endpoints (except `POST /api/auth/register`, `POST /api/auth/login`, and `GE
   }
 }
 ```
-- **Errors:** `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`.
+- **Errors:** `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_EXISTS`, `429 RATE_LIMITED` (includes `Retry-After` and `X-RateLimit-*` headers).
 
 ### 3.2 `POST /api/auth/login`
 - **Access:** Public.
@@ -96,7 +96,7 @@ All endpoints (except `POST /api/auth/register`, `POST /api/auth/login`, and `GE
 }
 ```
 - **Response `200 OK`:** Same `{ token, user }` shape as register (`passwordHash` is never serialized).
-- **Errors:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (identical message `"Invalid email or password"` for both missing email and wrong password).
+- **Errors:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (identical message `"Invalid email or password"` for both missing email and wrong password), `429 RATE_LIMITED` (includes `Retry-After` and `X-RateLimit-*` headers).
 
 ---
 

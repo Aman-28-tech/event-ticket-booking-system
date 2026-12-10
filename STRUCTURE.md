@@ -40,8 +40,9 @@ event-ticket-booking-system/
 │   │   │   │   ├── api-response.ts         # Standardized JSON response envelopes
 │   │   │   │   └── request-id.ts           # Correlation ID middleware (X-Request-Id)
 │   │   │   └── middleware/
-│   │   │       ├── auth.middleware.ts      # Bearer JWT verification & req.user principal binding
+│   │   │       ├── auth.middleware.ts      # Bearer JWT verification (HS256 pinned) & req.user binding
 │   │   │       ├── rbac.middleware.ts      # Role-based authorization guard (ADMIN / USER)
+│   │   │       ├── rate-limit.middleware.ts # Bounded per-IP sliding/fixed-window rate limiter (/api/auth/*)
 │   │   │       ├── validate.middleware.ts  # Zod body/query/params validation boundary
 │   │   │       └── error-handler.middleware.ts # Global safe error serializer & Prisma mapper
 │   │   ├── modules/                        # Feature-sliced vertical domains (Clean Architecture)
@@ -69,10 +70,11 @@ event-ticket-booking-system/
 │   │   ├── setup/
 │   │   │   ├── test-db.ts                  # Isolated Supabase `test` schema lifecycle & truncation
 │   │   │   └── factories.ts                # Deterministic test builders (users, events, bookings)
-│   │   ├── unit/                           # Pure domain service tests (injected repository doubles)
+│   │   ├── unit/                           # Pure domain service & middleware tests
 │   │   │   ├── auth.service.test.ts
 │   │   │   ├── event.service.test.ts
-│   │   │   └── booking.service.test.ts
+│   │   │   ├── booking.service.test.ts
+│   │   │   └── rate-limit.middleware.test.ts
 │   │   └── integration/                    # Full HTTP + real Supabase PostgreSQL `test` schema suites
 │   │       ├── auth.api.test.ts
 │   │       ├── events.api.test.ts
