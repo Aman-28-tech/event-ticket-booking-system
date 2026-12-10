@@ -43,3 +43,7 @@ Thumbs.db
 
 # Submission archives
 *.bundle
+
+# Local reference files
+ANTIGRAVITY_MASTER_PROMPT.md
+Event Ticket Booking System Incubyte Assessment.pdf
