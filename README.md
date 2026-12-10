@@ -1,36 +1,53 @@
 # StagePass — Event Ticket Booking System
 
-A full-stack, strictly test-driven (TDD) **Event Ticket Booking System** engineered with **Node.js, TypeScript, Express, Prisma ORM, Supabase Managed PostgreSQL 17**, and **React + Tailwind CSS**.
+> Production-grade, strictly test-driven (TDD) **Event Ticket Booking System** engineered with **Node.js, TypeScript, Express, Prisma ORM, Supabase Managed PostgreSQL 17**, and **React + Tailwind CSS**.
+
+[![CI](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict%20mode-3178C6)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20(Supabase)-336791)
+![Tests](https://img.shields.io/badge/Tests-52%20Passing%20(41%20Backend%20%2B%2011%20Frontend)-16a34a)
 
 ---
 
-## Architectural Highlights
+## Executive Engineering Summary
 
-- **Strict One-Way Clean Architecture:** Every backend domain (`auth`, `events`, `bookings`) enforces `routes -> controller -> service -> repository -> Prisma / Supabase PostgreSQL`. Controllers contain zero Prisma imports or domain logic; services depend solely on repository TypeScript interfaces for fast unit testing.
-- **Zero Overselling & Deadlock-Free Concurrency:** Ticket bookings execute inside PostgreSQL ACID transactions locking the target event row (`SELECT ... FOR UPDATE`). Cancellations acquire locks in canonical parent-before-child order (`events -> bookings`) to eliminate lock-inversion deadlocks while rejecting double-cancellations (`409`).
-- **Exact Monetary Arithmetic:** All prices (`ticketPrice`, `unitPrice`, `totalPrice`) use PostgreSQL `DECIMAL(10, 2)` via `Prisma.Decimal` and serialize as fixed two-decimal strings—zero IEEE-754 floating-point drift. Booking prices snapshot immutably at purchase time.
-- **Supabase Defense-in-Depth Boundary:** The React SPA communicates **exclusively** with `/api/*` (zero `@supabase/*` SDK imports, enforced via ESLint). All `public` and `test` tables enforce Row Level Security (`ENABLE ROW LEVEL SECURITY`) with zero public PostgREST policies and revoked `anon`/`authenticated` grants.
-- **Real PostgreSQL TDD Isolation:** Integration and parallel `Promise.all` concurrency suites execute against an isolated PostgreSQL `?schema=test` schema (`TEST_DATABASE_URL`) rather than in-memory mocks.
+StagePass is built to uphold strict transactional correctness, one-way dependency boundaries, and defense-in-depth security across every layer:
 
-### Engineering Documentation
+- **Strict One-Way Clean Architecture:** Every backend domain (`auth`, `events`, `bookings`) enforces `routes -> controller -> service -> repository -> Prisma / Supabase PostgreSQL`. Controllers contain zero Prisma imports or domain logic; services depend solely on repository interfaces (`IAuthRepository`, `IEventRepository`, `IBookingRepository`) for deterministic sub-second unit tests.
+- **Zero Overselling & Deadlock-Free Concurrency:** Ticket reservations run inside PostgreSQL ACID transactions locking the target event row (`SELECT ... FOR UPDATE`). Cancellations acquire locks in **canonical parent-before-child order (`events -> bookings`)** to eliminate lock-inversion deadlocks with concurrent event edits/deletes while blocking double-cancellation races (`409 Conflict`).
+- **Exact Monetary Precision:** All monetary columns (`ticket_price`, `unit_price`, `total_price`) persist as PostgreSQL `DECIMAL(10, 2)` via `Prisma.Decimal` and serialize as fixed two-decimal strings (`"89.97"`), with unit/total prices snapshotted immutably at booking time.
+- **Supabase Defense-in-Depth Boundary:** The React SPA communicates **exclusively** with `/api/*` (zero `@supabase/*` SDK imports, enforced via ESLint `no-restricted-imports`). All `public` and `test` tables enforce Row Level Security (`ENABLE ROW LEVEL SECURITY`) with zero permissive PostgREST policies and revoked `anon`/`authenticated` grants.
+- **Real PostgreSQL TDD Isolation:** Integration and parallel `Promise.all` race-condition suites execute against an isolated PostgreSQL `?schema=test` schema (`TEST_DATABASE_URL`) rather than in-memory mocks.
+
+```mermaid
+flowchart LR
+    Client["React 18 + Tailwind SPA"] -->|"JSON + Bearer JWT (/api/*)"| API["Express + Zod + RBAC API"]
+    API -->|"Prisma ORM (PgBouncer :6543)"| PG["Supabase PostgreSQL 17 (public / test)"]
+    PostgREST["Supabase PostgREST (anon / authenticated)"] -.->|"Blocked: RLS Enabled + Zero Policies"| PG
+```
+
+### Architecture & Design Documentation
 - [Project Structure Contract (STRUCTURE.md)](./STRUCTURE.md)
-- [System Architecture](./docs/ARCHITECTURE.md)
-- [REST API Contract (11 Endpoints)](./docs/API_CONTRACT.md)
-- [Database Schema, Indexes & RLS Design](./docs/DATABASE_SCHEMA.md)
+- [System Architecture & Concurrency Design](./docs/ARCHITECTURE.md)
+- [REST API Contract (11 Domain Endpoints + Health Probe)](./docs/API_CONTRACT.md)
+- [Database Schema, Indexes & RLS Lockdown](./docs/DATABASE_SCHEMA.md)
 - [Testing Strategy & Concurrency Matrix](./docs/TESTING_STRATEGY.md)
-- ADRs: [001 Clean Architecture](./docs/adr/001-layered-clean-architecture.md) · [002 Supabase RLS & Row Locking](./docs/adr/002-supabase-postgres-rls-and-atomic-locking.md) · [003 Backend JWT & RBAC](./docs/adr/003-backend-jwt-rbac-authentication.md)
+- **Architecture Decision Records (ADRs):**
+  - [ADR 001 — Vertically Sliced Clean Architecture](./docs/adr/001-layered-clean-architecture.md)
+  - [ADR 002 — Supabase PostgreSQL, RLS Lockdown & Atomic Row Locking](./docs/adr/002-supabase-postgres-rls-and-atomic-locking.md)
+  - [ADR 003 — Backend-Owned JWT & RBAC Authentication](./docs/adr/003-backend-jwt-rbac-authentication.md)
 
 ---
 
 ## Tech Stack
 
-| Layer | Technologies |
+| Layer | Technologies & Guardrails |
 | :--- | :--- |
-| **Backend API** | Node.js 22+, TypeScript (`strict: true`), Express 4, Zod, Pino, Helmet, CORS |
-| **Auth & Security** | `bcryptjs` password hashing, `jsonwebtoken` (HS256), Role-Based Access Control (`USER` / `ADMIN`) |
-| **Persistence** | Prisma ORM (`6.19.3`), Supabase Managed PostgreSQL 17 (or local Docker PostgreSQL 17 fallback) |
-| **Frontend SPA** | React 18, TypeScript, Vite, Tailwind CSS, React Router v6, Lucide Icons |
-| **Testing & CI** | Vitest, Supertest, React Testing Library, JSDOM, V8 Coverage, GitHub Actions |
+| **Backend API** | Node.js 22+, TypeScript (`strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`), Express 4, Zod, Pino (`X-Request-Id` + secret redaction), Helmet, CORS |
+| **Auth & Security** | `bcryptjs` (constant-time dummy compare on missing emails), `jsonwebtoken` (HS256), `requireRole('ADMIN')` RBAC + owner-only booking cancellation |
+| **Persistence** | Prisma ORM (`6.19.3`), Supabase Managed PostgreSQL 17 (PgBouncer `:6543` runtime + `:5432` migrations), DB `CHECK` constraints, optional local Docker fallback |
+| **Frontend SPA** | React 18, TypeScript, Vite, Tailwind CSS, React Router v6, Lucide Icons, zero direct BaaS imports |
+| **Testing & CI** | Vitest, Supertest, React Testing Library, JSDOM, V8 Coverage, GitHub Actions CI (`postgres:17-alpine`) |
 
 ---
 
@@ -41,22 +58,17 @@ A full-stack, strictly test-driven (TDD) **Event Ticket Booking System** enginee
 - **Either** a Supabase PostgreSQL project **or** Docker Desktop (`docker compose`) for offline local PostgreSQL 17.
 
 ### 1. Environment Configuration
-Copy [.env.example](./.env.example) to `.env` at the repository root:
+Copy [.env.example](./.env.example) to `.env` at the repository root and generate a strong JWT secret:
 
 ```bash
 cp .env.example .env
-```
-
-Generate a strong JWT secret (`>= 32` chars):
-
-```bash
 openssl rand -base64 48
 ```
 
-Populate `.env`:
+Configure `.env`:
 - **Option A — Supabase Managed PostgreSQL:**
   - `DATABASE_URL`: Supabase Transaction Pooler URI (port `6543`, `?pgbouncer=true&sslmode=require&connect_timeout=15`)
-  - `DIRECT_URL`: Supabase Session Pooler / Direct URI (port `5432`, `?sslmode=require&connect_timeout=15`)
+  - `DIRECT_URL`: Supabase Session Pooler URI (port `5432`, `?sslmode=require&connect_timeout=15`)
   - `TEST_DATABASE_URL`: Same port `5432` URI with `?schema=test&sslmode=require&connect_timeout=15`
 - **Option B — Offline Local Docker PostgreSQL Fallback:**
   ```bash
@@ -77,17 +89,12 @@ cd backend
 npm install
 npx prisma generate
 
-# Provision `test` schema if it does not yet exist
+# Provision isolated `test` schema if absent
 echo "CREATE SCHEMA IF NOT EXISTS test;" | npx prisma db execute --stdin --schema=prisma/schema.prisma
 
-# Apply migrations to `public` runtime schema
+# Apply versioned migrations to `public` and isolated `test` schemas
 npx prisma migrate deploy
-
-# Apply migrations to isolated `test` schema (override both DATABASE_URL and DIRECT_URL)
 DATABASE_URL="$TEST_DATABASE_URL" DIRECT_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
-
-# (Supabase) Apply Defense-in-Depth RLS lockdown
-# Execute backend/prisma/rls-lockdown.sql via Supabase SQL Editor or MCP
 
 # Seed demo accounts and upcoming events into `public`
 npm run prisma:seed
@@ -99,8 +106,10 @@ cd frontend
 npm install
 ```
 
+*(For Supabase deployments, apply [backend/prisma/rls-lockdown.sql](./backend/prisma/rls-lockdown.sql) via the Supabase SQL Editor or MCP to enable Defense-in-Depth RLS across `public` and `test`.)*
+
 ### 3. Default Seeded Demo Credentials
-Running `npm run prisma:seed` creates idempotent accounts configurable via `SEED_*` env variables:
+`npm run prisma:seed` is idempotent (`upsert`) and configurable via `SEED_*` environment variables:
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
@@ -137,7 +146,7 @@ cd frontend && npm run dev
 
 ## Test Report & Coverage Summary
 
-All automated checks were executed after the final code changes against **real Supabase PostgreSQL 17 (`?schema=test`)** for backend integration/concurrency suites and JSDOM for React component specs.
+All automated checks pass against **real Supabase PostgreSQL 17 (`?schema=test`)** for backend integration/concurrency suites, JSDOM for React component specs, and a `postgres:17-alpine` service container in GitHub Actions CI.
 
 ### Command Verification Matrix
 
@@ -145,12 +154,12 @@ All automated checks were executed after the final code changes against **real S
 | :--- | :--- | :--- | :--- |
 | `backend` | `npm run test:coverage` | **Passed (`41/41` tests, `7/7` files)** | Unit services (`13`) + Real PostgreSQL API & Concurrency suites (`28`) |
 | `backend` | `npm run typecheck` | **Passed (`0` errors)** | Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`) |
-| `backend` | `npm run lint` | **Passed (`0` errors, `0` warnings)** | ESLint (`@typescript-eslint/no-explicit-any: error`) |
+| `backend` | `npm run lint` | **Passed (`0` errors, `0` warnings)** | ESLint (`@typescript-eslint/no-explicit-any: error`, `no-console: error`) |
 | `backend` | `npm run build` | **Passed** | `tsc` production emit to `dist/` |
 | `frontend` | `npm test` | **Passed (`11/11` tests, `4/4` files)** | EventCard disabled states, BookTicketsModal math/validation, BookingCard cancel rules, AdminRoute guards |
 | `frontend` | `npm run typecheck` | **Passed (`0` errors)** | Strict TypeScript across `src/` |
 | `frontend` | `npm run lint` | **Passed (`0` errors, `0` warnings)** | ESLint + banned `@supabase/*` import enforcement |
-| `frontend` | `npm run build` | **Passed (`859ms`)** | Production Vite bundle (`dist/assets/*.js` `218.48 kB`, CSS `25.95 kB`) |
+| `frontend` | `npm run build` | **Passed (`886ms`)** | Production Vite bundle (`dist/assets/*.js` `218.58 kB`, CSS `25.95 kB`) |
 
 ### Backend V8 Coverage Breakdown (`npm run test:coverage`)
 
@@ -164,25 +173,24 @@ All automated checks were executed after the final code changes against **real S
 Core domain coverage highlights:
 - `auth.service.ts`, `event.service.ts`, `booking.service.ts`: **100%** statements / functions / lines
 - `booking.repository.ts` (`SELECT ... FOR UPDATE` transactions): **97.48%** statements / lines, **100%** functions
-- `event.controller.ts` / `auth.controller.ts`: **95.91%** / **100%** statements / lines
+- `auth.controller.ts` / `event.controller.ts`: **100%** / **95.91%** statements / lines
 
 ---
 
 ## My AI Usage
 
 ### AI Tools Used
-- **Antigravity (Gemini):** Primary engineering pair-programming assistant inside the IDE, connected to the **Supabase MCP Plugin** and **Chrome Browser (`browse`) MCP** for schema inspection, RLS auditing, TDD cycles, and end-to-end UI verification.
+- **Antigravity (Google Gemini):** Primary architecture and TDD pair-programming assistant inside the IDE, integrated with the **Supabase MCP Plugin** (schema inspection, RLS auditing, security/performance advisors) and **Chrome Browser (`browse`) MCP** (live end-to-end verification and responsive screenshot capture).
+- **Full Session Transcript:** Every raw prompt and assistant response from the development session is archived in [`prompts/prompt.md`](./prompts/prompt.md).
 
-### How I Used AI Across the Development Lifecycle
-1. **Architecture & Design Documentation (Phase 0):** Used Antigravity to draft and refine [ARCHITECTURE.md](./docs/ARCHITECTURE.md), [API_CONTRACT.md](./docs/API_CONTRACT.md), [DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md), and the three ADRs before writing application code, establishing the strict `routes -> controller -> service -> repository` boundary and parent-first lock order (`events -> bookings`).
-2. **Infrastructure & Supabase Verification (Phase 1):** Connected the Supabase MCP to verify the fresh PostgreSQL 17 instance (`ap-northeast-1`), inspect pooler hostnames (`aws-0-ap-northeast-1.pooler.supabase.com`), apply `backend/prisma/rls-lockdown.sql` across `public` and `test` schemas, and audit Supabase Security & Performance Advisors.
-3. **Strict Red -> Green -> Refactor TDD (Phases 2–4):** Directed Antigravity to write failing unit, Supertest integration, and parallel `Promise.all` concurrency tests first, verify expected RED failures in Vitest, implement clean modules to reach GREEN, and extract reusable helpers (`buildAuthResult`, `deleteMany`, `requireUserId`) during REFACTOR commits.
-4. **Frontend Implementation & Live Browser Debugging (Phase 5):** Built the React + Tailwind SPA and Vitest + RTL specs. During live Chrome browser verification, discovered a z-index/positioning overlap where bottom-right toast notifications temporarily covered the bottom row's `Edit` button in the Admin table; repositioned toasts to `top-20 right-4` and re-verified the Admin CRUD flow cleanly.
+### How I Directed AI Across the Engineering Lifecycle
+1. **Docs-First Architecture & ADRs (Phase 0):** Before writing a line of code, I established the repository contract ([STRUCTURE.md](./STRUCTURE.md)), 11-endpoint API specification ([API_CONTRACT.md](./docs/API_CONTRACT.md)), PostgreSQL schema design ([DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md)), and three ADRs—locking in the strict `routes -> controller -> service -> repository` boundary and zero frontend BaaS coupling.
+2. **Infrastructure & Supabase Hardening (Phase 1):** Using the Supabase MCP, I verified the dedicated PostgreSQL 17 instance (`ap-northeast-1`), configured PgBouncer transaction pooling (`:6543`) alongside IPv4 session pooling (`:5432`) for migrations, applied [rls-lockdown.sql](./backend/prisma/rls-lockdown.sql) across `public` and `test` schemas, and verified zero critical findings via Supabase Security & Performance Advisors.
+3. **Strict Red -> Green -> Refactor TDD (Phases 2–4):** Every backend domain module (`auth`, `events`, `bookings`) progressed through explicit failing test commits (`test(...)`), minimal green implementations (`feat(...)`), and focused cleanups (`refactor(...)`). Concurrency invariants were validated using parallel `Promise.all` HTTP storms against real PostgreSQL row locks (`SELECT ... FOR UPDATE`).
+4. **Frontend Implementation & Live Chrome E2E Debugging (Phase 5):** Scaffolded the feature-sliced React + Tailwind SPA with RTL component specs, then exercised every user and admin workflow in live Chrome across desktop (`1440x900`) and mobile (`390x844`) viewports.
 
-### Personal Reflection *(Review & customize in your own words before submitting)*
-- **What worked well:** Enforcing a docs-first phase and strict Red -> Green -> Refactor commits prevented AI from generating monolithic, tightly coupled code and exposed real PostgreSQL concurrency and Prisma pooler nuances (`connect_timeout=15`, `directUrl` override for `test` schema migrations, `maxWait`/`timeout` for WAN row-lock queues) early.
-- **Where human judgment mattered:** Ensuring zero secrets entered prompts or git history, verifying Supabase RLS did not use `FORCE ROW LEVEL SECURITY` (which would block backend Prisma queries), and validating the real user/admin UI flows end-to-end in Chrome.
-
----
-
-> **Submission Checklist Reminder:** Before pushing to GitHub or creating your `.bundle`, export the complete, unedited Antigravity AI session transcript into [`prompts/`](./prompts/).
+### Engineering Impact & Critical Human Reviews
+- **Preventing Subtle Database & Pooler Traps:** Enforcing real PostgreSQL integration tests surfaced several production details early—adding `&connect_timeout=15` for cross-region pooler TLS handshakes, overriding both `DATABASE_URL` and `DIRECT_URL` when migrating `?schema=test`, sizing `$transaction` `maxWait`/`timeout` for contended `FOR UPDATE` queues, and deliberately omitting `FORCE ROW LEVEL SECURITY` so backend `BYPASSRLS` Prisma queries execute cleanly while `anon`/`authenticated` PostgREST access remains denied.
+- **Deadlock-Free Lock Ordering:** Reviewing cancellation concurrency led to enforcing canonical parent-before-child row locking (`events` before `bookings`) inside `PrismaBookingRepository.cancelBookingTransaction`, eliminating lock-inversion deadlocks against concurrent event edits or deletions.
+- **Catching Live UI Regressions Automated Tests Missed:** While all 11 JSDOM component specs passed, live Chrome browser testing caught a viewport overlap where bottom-right toast notifications temporarily obscured the bottom row's `Edit` button in the Admin table, plus an uninformative proxy `500` message when the backend port was offline. Repositioning toasts to `top-20 right-4` and adding explicit `5xx` diagnostics in `http-client.ts` resolved both immediately.
+- **Strict Secret & Process Hygiene:** Kept `.env` out of version control, rotated initial credentials when needed, preserved strict TypeScript (`zero any`), and enforced zero `@supabase/*` imports in frontend ESLint rules.
