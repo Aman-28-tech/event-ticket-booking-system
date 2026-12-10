@@ -29,7 +29,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'lcov'],
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/**/*.schema.ts', 'src/shared/types/**'],
+      exclude: ['src/server.ts'],
     },
   },
 });

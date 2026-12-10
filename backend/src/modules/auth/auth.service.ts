@@ -72,8 +72,8 @@ export interface LoginCommand {
   readonly password: string;
 }
 
-// Used when an email does not exist to equalize bcrypt verification timing.
-const DUMMY_BCRYPT_HASH = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+// Used when an email does not exist to equalize bcrypt verification timing at default cost 12.
+const DUMMY_BCRYPT_HASH = '$2b$12$1UCWqPKfZ8Q73PrJsOjHH.4Q5wma66CPisffSgisA0R8yqaUQUE2m';
 
 export class AuthService {
   constructor(

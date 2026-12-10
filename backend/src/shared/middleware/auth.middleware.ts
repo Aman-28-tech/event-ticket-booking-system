@@ -39,7 +39,7 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
   }
 
   try {
-    const verified = jwt.verify(token, getEnv().JWT_SECRET);
+    const verified = jwt.verify(token, getEnv().JWT_SECRET, { algorithms: ['HS256'] });
     const parsed = jwtClaimsSchema.safeParse(verified);
     if (!parsed.success) {
       next(new UnauthorizedError('Invalid authentication token claims', ErrorCodes.UNAUTHORIZED));
