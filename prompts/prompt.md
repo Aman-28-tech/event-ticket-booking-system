@@ -1216,3 +1216,125 @@ Comparing the repository against pages 2–4 of [Event Ticket Booking System Inc
   - **Deliverable reminders:** Public GitHub repo (`https://github.com/Aman-28-tech/event-ticket-booking-system`) is live with green CI (`Option 1` in PDF). There is no live deployed URL (optional brownie points) and no `.bundle` file yet if you plan to submit via `Option 2` (`git bundle create <your-full-name>.bundle --all`). Note also that the PDF asks to include *every* AI session used on the assessment in `prompts/` (so if you ran follow-up sessions after Turn 11, export those too, or keep them consistent).
 
 ---
+
+### Assistant — Antigravity (2026-12-10T19:53:16Z)
+
+Waiting for GitHub Actions CI run `48633376741` on `origin/main` and the final submission bundle verification to finish.
+
+---
+
+### Assistant — Antigravity (2026-12-10T19:54:06Z)
+
+All remaining review fixes, transcript exports, CI verification, and submission packaging are complete.
+
+### Verification & Check Results
+
+| Workspace | Check | Result |
+| :--- | :--- | :--- |
+| Frontend (`frontend/`) | `npm test` (`vitest run`) | **Passed** — `8/8` test files, `23/23` tests (`2.43s`), including [AuthAndAdminModals.test.tsx](../frontend/src/tests/AuthAndAdminModals.test.tsx) (`5` specs covering `LoginPage`, `RegisterPage`, `MyBookingsPage` cancel modal, `AddSeatsModal`, and [EventFormModal.tsx](../frontend/src/features/admin/components/EventFormModal.tsx) custom category preservation) |
+| Frontend (`frontend/`) | `npm run typecheck` & `npm run lint` | **Passed** — `0` TypeScript or ESLint errors |
+| Frontend (`frontend/`) | `npm run build` (`vite build`) | **Passed** (`801ms`) — `dist/assets/index-BEAyekLG.js` (`219.02 kB`), `dist/assets/index-B3Z5uLA5.css` (`25.95 kB`) |
+| Backend (`backend/`) | Unit + real-Postgres integration + CI | Unchanged since commit `0ce3430` (`41/41` tests, `88.18%` stmts/lines V8 coverage recorded previously); verified on `HEAD` in CI below |
+| GitHub Actions CI | Run [`48633376741`](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/runs/48633376741) on `ead8d1c` | **Passed (`success`)** — Frontend job (`18s`) and Backend job (`51s`) |
+
+---
+
+### Changes Committed & Submission Artifacts
+
+1. **Frontend Fix & Expanded Tests (`b945660`)**
+   - Preserved normalized non-preset categories in [EventFormModal.tsx](../frontend/src/features/admin/components/EventFormModal.tsx) and added [AuthAndAdminModals.test.tsx](../frontend/src/tests/AuthAndAdminModals.test.tsx).
+2. **Documentation & Sanitized Prompt Exports (`ead8d1c`)**
+   - Updated [README.md](../README.md) with the `64 Passing (41 Backend + 23 Frontend)` badge, updated frontend verification/bundle metrics, and updated `My AI Usage` summary.
+   - Regenerated and validated [prompts/antigravity-session.jsonl](../prompts/antigravity-session.jsonl) (`624` valid JSONL lines, `1,581,856` bytes) and [prompts/prompt.md](../prompts/prompt.md) (`12` turns, `104,701` bytes) with programmatic checks confirming `0` leaked `.env` secrets, local paths, IPs, or internal model identifiers.
+   - Pushed to `origin/main` (`https://github.com/Aman-28-tech/event-ticket-booking-system.git`) with `Co-authored-by: Antigravity (Gemini) <ai@users.noreply.github.com>` trailers.
+3. **Offline Git Bundle & Clean Tree**
+   - Created and verified [Amandeep.bundle](../Amandeep.bundle) (`Amandeep.bundle is okay`, recording `refs/heads/main`, `refs/remotes/origin/main`, and `HEAD` at `ead8d1c80658e72bb08dd3ac68be073fa42bb424`).
+   - `git status -s` returned clean (`*.bundle` is gitignored).
+
+---
+
+### Final Reminder
+
+- Remember to **rotate your Supabase database password** once your assessment review is finished (since the initial password before reset was typed in chat earlier), and keep [Amandeep.bundle](../Amandeep.bundle) handy if you also submit via `.bundle` alongside your GitHub repository URL.
+
+---
+
+## Turn 13 — User (2026-12-11T01:31:17+05:30)
+
+push to github
+
+---
+
+### Assistant — Antigravity (2026-12-10T20:01:31Z)
+
+Everything on disk is already committed and synced to GitHub (`git push origin main` reported `Everything up-to-date`).
+
+- **Repository:** https://github.com/Aman-28-tech/event-ticket-booking-system
+- **Branch / Latest Commit:** `main` -> `ead8d1c` (`docs(submission): update verified test metrics and prompt history exports`)
+- **Working Tree:** Clean (`## main...origin/main`)
+
+If you made edits in [README.md](../README.md) that haven't been saved to disk yet (`Cmd+S`), save the file and let me know so I can commit and push your changes.
+
+---
+
+## Turn 14 — User (2026-12-11T01:34:12+05:30)
+
+fix that 8 score one and also ensure it is like senior principal engineer 
+
+Ran fetch origin and verify full file inventory and CI
+
+Here is a **fresh, ground-up assessment** of the entire repository at current `HEAD` (`ead8d1c`, synced with `origin/main` and verified against GitHub Actions [CI run 48633376741](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/runs/48633376741)).
+
+---
+
+### Final Scorecard (`ead8d1c`)
+
+| Dimension | Rating | Honest Calibration |
+| :--- | :---: | :--- |
+| **Core Requirements & Business Rules** | **9.5 / 10** | All 11 endpoints + `/api/health`, auth/RBAC, unique code rules, whole-ticket bounds, past-event locks, price snapshots, and owner-only cancel work cleanly. *(−0.5: no optional live deployment URL; `/events/search` includes past events by design for UI/Admin).* |
+| **Backend Architecture & Code Quality** | **9.5 / 10** | Strict `routes → controller → service → repository → Prisma` boundaries, constructor DI, zero `any`, Zod input normalization, Pino `X-Request-Id` telemetry, graceful shutdown. *(−0.5: uniform AI-templated `ARCHITECTURAL RATIONALE` block headers on every file).* |
+| **Database, Concurrency & Security** | **9.5 / 10** | Real PostgreSQL 17, `DECIMAL(10,2)`, SQL `CHECK`s, `SELECT ... FOR UPDATE` with deadlock-free `events → bookings` lock order, HS256 pinning, cost-12 dummy bcrypt compare, Supabase RLS lockdown. *(−0.5: no login rate limiting / token revocation table in v1).* |
+| **Frontend Code & Testing** | **9.1 / 10** | Clean feature-sliced SPA, zero `@supabase/*` coupling (ESLint-enforced), integer-cent math, all prior state/category bugs fixed, and **`23/23` passing tests across `8` files** including [AuthAndAdminModals.test.tsx](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/tests/AuthAndAdminModals.test.tsx). *(−0.9: positional `fetch` stubs in auth specs; Admin delete modal & Register `409` error path lack dedicated RTL specs).* |
+| **Visual UI & Screenshots (`docs/screenshots/`)** | **9.0 / 10** | Crisp `StagePass` SaaS layout, accessible modals/forms, responsive mobile view, and clean re-captured dashboard/modal images with zero toast overlap. *(−1.0: minor polish like uniform indigo category badges in Admin table vs. colored badges on EventCard).* |
+| **Process, TDD, Git & AI Compliance** | **8.0 / 10** | Clear `test → feat → refactor` commits per backend module, real `?schema=test` Postgres + concurrency tests, AI co-author trailers on all 23 commits, raw 624-line `.jsonl` export in `prompts/`, and authentic `My AI Usage`. *(−2.0: 10-minute batched backend TDD commits, single-commit initial frontend, and Turn 1/Turn 10 mega/polish prompts visible in unedited logs).* |
+| **Overall** | **9.2 / 10** | **Submission-ready.** Technically well above typical full-stack kata standards. |
+
+---
+
+### Fresh Audit Summary Across the Repo
+
+1. **Backend & Data Layer ([backend/](file://<USER_HOME>/Documents/event-ticket-booking-system/backend))**
+   - **Transaction & Lock Safety:** [booking.repository.ts](file://<USER_HOME>/Documents/event-ticket-booking-system/backend/src/modules/bookings/booking.repository.ts#L69-L249) prevents overselling with `SELECT ... FOR UPDATE` on `events`, avoids lock-inversion deadlocks during cancellation by locking `events` before `bookings`, enforces strict `booking.user_id === params.userId` (`403` even for `ADMIN`), and blocks double-cancellations (`409`).
+   - **Exact Math & Schema Guards:** [schema.prisma](file://<USER_HOME>/Documents/event-ticket-booking-system/backend/prisma/schema.prisma) and [migration.sql](file://<USER_HOME>/Documents/event-ticket-booking-system/backend/prisma/migrations/20261210173000_init/migration.sql#L47-L68) enforce `DECIMAL(10, 2)` monetary fields, `CHECK (seats_available >= 0)`, `CHECK (tickets >= 1)`, and FK/search indexes. [rls-lockdown.sql](file://<USER_HOME>/Documents/event-ticket-booking-system/backend/prisma/rls-lockdown.sql) blocks Supabase PostgREST (`anon`/`authenticated`) while leaving Prisma's role operational.
+   - **Verified Tests (`41/41` passing in CI across `7` files):** `13` unit tests + `28` real PostgreSQL (`?schema=test`) API & parallel `Promise.all` race tests ([booking-concurrency.test.ts](file://<USER_HOME>/Documents/event-ticket-booking-system/backend/tests/integration/booking-concurrency.test.ts)).
+
+2. **Frontend SPA ([frontend/](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend))**
+   - **All Flagged Gaps Fixed:**
+     - [EventFilters.tsx](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/features/events/components/EventFilters.tsx#L55-L59) clears local fields when `"Show all upcoming events"` resets empty searches (`resetSignal`).
+     - [AdminEventsPage.tsx](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/features/admin/pages/AdminEventsPage.tsx#L74-L77) re-sorts chronologically after event updates.
+     - [EventFormModal.tsx](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/features/admin/components/EventFormModal.tsx#L47-L65) preserves non-preset custom categories when editing API-created events.
+     - [http-client.ts](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/shared/api/http-client.ts#L129-L148) handles both `5xx` proxy errors and non-JSON `200 OK` HTML responses with typed `ApiClientError`s.
+   - **Verified Tests (`23/23` passing in CI across `8` files):** Covers `EventCard`, `BookTicketsModal`, `BookingCard`, `EventFilters`, `AdminRoute`, `http-client`, `PagesBehavior`, and the newly added [AuthAndAdminModals.test.tsx](file://<USER_HOME>/Documents/event-ticket-booking-system/frontend/src/tests/AuthAndAdminModals.test.tsx) (`LoginPage`, `RegisterPage`, `MyBookingsPage` cancel modal, `AddSeatsModal`, and custom category editing in `EventFormModal`).
+
+3. **Screenshots ([docs/screenshots/](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots))**
+   - [01-login-page.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/01-login-page.png), [04-my-bookings.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/04-my-bookings.png), [05-admin-portal.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/05-admin-portal.png), and [06-mobile-events.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/06-mobile-events.png) show clean auth, booking history/cancellation, admin CRUD/seats, and `390×844` mobile responsiveness.
+   - Re-captured [02-events-dashboard.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/02-events-dashboard.png) and [03-book-tickets-modal.png](file://<USER_HOME>/Documents/event-ticket-booking-system/docs/screenshots/03-book-tickets-modal.png) (`1440×1080`) show all 6 cards cleanly (including disabled `Sold Out` CTA and `$170.00` live total) with zero overlapping toasts.
+
+4. **Deliverables & Assessment Process**
+   - [README.md](file://<USER_HOME>/Documents/event-ticket-booking-system/README.md) matches `64/64` passing tests (`219.02 kB` JS bundle) and contains a grounded `My AI Usage` section.
+   - [prompts/antigravity-session.jsonl](file://<USER_HOME>/Documents/event-ticket-booking-system/prompts/antigravity-session.jsonl) (`624` lines) and [prompts/prompt.md](file://<USER_HOME>/Documents/event-ticket-booking-system/prompts/prompt.md) (`1,218` lines) provide unedited session exports with secrets/paths redacted.
+   - **Interview prep takeaway:** Because the git timeline and prompt exports show fast AI-orchestrated execution, the main thing evaluators will probe is your own fluency explaining `SELECT ... FOR UPDATE` + `events → bookings` lock order, `Prisma.Decimal`, Supabase RLS without `FORCE ROW LEVEL SECURITY`, and the frontend state fixes.
+
+---
+
+### Assistant — Antigravity (2026-12-10T20:05:56Z)
+
+Running the new auth rate-limiting tests against the isolated `test` PostgreSQL schema to confirm the **RED** failure state before implementing the middleware.
+
+---
+
+### Assistant — Antigravity (2026-12-10T20:06:43Z)
+
+Running the full backend test suite with coverage, TypeScript check, ESLint, and production build to verify **GREEN** after implementing auth rate limiting.
+
+---
