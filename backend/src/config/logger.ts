@@ -14,10 +14,13 @@
 import pino, { type Logger } from 'pino';
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
-const defaultLevel = nodeEnv === 'test' ? 'silent' : 'info';
+const resolvedLevel =
+  nodeEnv === 'test'
+    ? (process.env.TEST_LOG_LEVEL ?? 'silent')
+    : (process.env.LOG_LEVEL ?? 'info');
 
 export const logger: Logger = pino({
-  level: process.env.LOG_LEVEL ?? defaultLevel,
+  level: resolvedLevel,
   base: {
     service: 'event-ticket-booking-api',
     env: nodeEnv,

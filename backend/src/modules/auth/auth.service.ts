@@ -101,10 +101,7 @@ export class AuthService {
       role: 'USER',
     });
 
-    return {
-      token: this.signToken(created),
-      user: this.sanitizeUser(created),
-    };
+    return this.buildAuthResult(created);
   }
 
   async login(command: LoginCommand): Promise<AuthResult> {
@@ -117,6 +114,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password', ErrorCodes.INVALID_CREDENTIALS);
     }
 
+    return this.buildAuthResult(user);
+  }
+
+  private buildAuthResult(user: AuthUserRecord): AuthResult {
     return {
       token: this.signToken(user),
       user: this.sanitizeUser(user),
