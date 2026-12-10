@@ -1,0 +1,89 @@
+// ARCHITECTURAL RATIONALE
+// 1. Responsibility & Boundary:
+//    Defines the canonical relational schema, PostgreSQL column types, enums,
+//    unique constraints, cascade rules, and query indexes for Prisma ORM.
+//    Contains zero application logic or RLS policy definitions (handled in SQL).
+// 2. Why This Design Is Optimal:
+//    Uses native PostgreSQL `UUID`, `TIMESTAMPTZ`, and `DECIMAL(10, 2)` mapped
+//    to lowercase snake_case columns (`@map`/`@@map`), eliminating IEEE-754 money
+//    drift and mixed-case identifier friction while indexing both foreign keys
+//    and search/sort predicates (`date_time`, `category`, `ticket_price`).
+// 3. Invariants & Trade-offs:
+//    Enforces uniqueness on `users.email` and `events.event_code` and fast
+//    cascading cleanup via indexed `bookings.event_id`; assumes DB-level CHECK
+//    constraints (`seats_available >= 0`, `tickets >= 1`) are applied in migration SQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+
+  @@map("role")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  bookings     Booking[]
+
+  @@map("users")
+}
+
+model Event {
+  id             String    @id @default(uuid()) @db.Uuid
+  eventCode      String    @unique @map("event_code")
+  name           String
+  venue          String
+  category       String
+  dateTime       DateTime  @map("date_time") @db.Timestamptz(6)
+  ticketPrice    Decimal   @map("ticket_price") @db.Decimal(10, 2)
+  seatsAvailable Int       @map("seats_available")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  bookings       Booking[]
+
+  @@index([dateTime], map: "events_date_time_idx")
+  @@index([category, dateTime], map: "events_category_date_time_idx")
+  @@index([ticketPrice], map: "events_ticket_price_idx")
+  @@map("events")
+}
+
+model Booking {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  eventId     String        @map("event_id") @db.Uuid
+  tickets     Int
+  unitPrice   Decimal       @map("unit_price") @db.Decimal(10, 2)
+  totalPrice  Decimal       @map("total_price") @db.Decimal(10, 2)
+  status      BookingStatus @default(CONFIRMED)
+  bookedAt    DateTime      @default(now()) @map("booked_at") @db.Timestamptz(6)
+  cancelledAt DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([userId, bookedAt(sort: Desc)], map: "bookings_user_id_booked_at_idx")
+  @@index([eventId], map: "bookings_event_id_idx")
+  @@map("bookings")
+}
