@@ -230,4 +230,38 @@ describe('Auth API & Security Middleware (Integration - PostgreSQL test schema)'
       expect(allowedRes.body.data.admin).toBe('admin@example.com');
     });
   });
+
+  describe('Auth Endpoint Rate Limiting', () => {
+    it('enforces 429 RATE_LIMITED with Retry-After header after repeated auth attempts', async () => {
+      const rateLimitedApp = createApp({
+        prisma,
+        authRateLimit: {
+          maxRequests: 3,
+          windowMs: 60_000,
+        },
+      });
+
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        const res = await request(rateLimitedApp).post('/api/auth/login').send({
+          email: 'bruteforce@example.com',
+          password: 'WrongPassword123!',
+        });
+        expect(res.status).toBe(401);
+        expect(res.headers['x-ratelimit-limit']).toBe('3');
+        expect(res.headers['x-ratelimit-remaining']).toBe(String(3 - attempt));
+      }
+
+      const throttled = await request(rateLimitedApp).post('/api/auth/login').send({
+        email: 'bruteforce@example.com',
+        password: 'WrongPassword123!',
+      });
+
+      expect(throttled.status).toBe(429);
+      expect(throttled.headers['x-ratelimit-remaining']).toBe('0');
+      expect(Number(throttled.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+      expect(throttled.body.success).toBe(false);
+      expect(throttled.body.error.code).toBe('RATE_LIMITED');
+      expect(typeof throttled.body.requestId).toBe('string');
+    });
+  });
 });
