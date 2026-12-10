@@ -10,7 +10,7 @@
  *    Enforces non-negative two-decimal price and whole-integer seat counts
  *    client-side and surfaces server `409 DUPLICATE_EVENT_CODE` errors inline.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../../../shared/api/http-client';
 import { Button } from '../../../shared/components/Button';
 import { Input } from '../../../shared/components/Input';
@@ -25,7 +25,7 @@ export interface EventFormModalProps {
   readonly onSubmit: (payload: UpsertEventPayload, eventId?: string) => Promise<void>;
 }
 
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+const PRESET_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
 export function EventFormModal({
   isOpen,
@@ -44,6 +44,14 @@ export function EventFormModal({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const categoryOptions = useMemo(() => {
+    const existing = editingEvent?.category.trim().toLowerCase();
+    if (existing && !PRESET_CATEGORIES.includes(existing as (typeof PRESET_CATEGORIES)[number])) {
+      return [existing, ...PRESET_CATEGORIES];
+    }
+    return [...PRESET_CATEGORIES];
+  }, [editingEvent]);
+
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -54,7 +62,7 @@ export function EventFormModal({
       setEventCode(editingEvent.eventCode);
       setName(editingEvent.name);
       setVenue(editingEvent.venue);
-      setCategory(editingEvent.category);
+      setCategory(editingEvent.category.trim().toLowerCase());
       setDateTimeLocal(toLocalDateTimeInputValue(editingEvent.dateTime));
       setTicketPrice(editingEvent.ticketPrice);
       setSeatsAvailable(String(editingEvent.seatsAvailable));
@@ -153,7 +161,7 @@ export function EventFormModal({
               onChange={(e) => setCategory(e.target.value)}
               className="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
             >
-              {CATEGORIES.map((cat) => (
+              {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat.charAt(0).toUpperCase() + cat.slice(1)}
                 </option>
