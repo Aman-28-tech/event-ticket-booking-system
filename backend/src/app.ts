@@ -18,6 +18,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { getEnv } from './config/env';
 import { createAuthRouter } from './modules/auth/auth.routes';
+import { createEventRouter } from './modules/events/event.routes';
 import { checkDatabaseHealth, getPrismaClient } from './shared/database/prisma.client';
 import { ServiceUnavailableError } from './shared/errors/app-error';
 import { ErrorCodes } from './shared/errors/error-codes';
@@ -68,6 +69,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
 
   app.use('/api/auth', createAuthRouter(prisma));
+  app.use('/api/events', createEventRouter(prisma));
 
   app.use(notFoundMiddleware);
   app.use(errorHandlerMiddleware);
