@@ -21,6 +21,7 @@ import {
   formatCategoryLabel,
   formatCurrency,
   formatEventDateTime,
+  getCategoryBadgeVariant,
 } from '../../../shared/utils/formatters';
 import { addEventSeats } from '../../bookings/api/bookings.api';
 import {
@@ -178,7 +179,9 @@ export function AdminEventsPage() {
                       <div className="font-bold text-slate-900">{event.name}</div>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
-                        <Badge variant="indigo">{formatCategoryLabel(event.category)}</Badge>
+                        <Badge variant={getCategoryBadgeVariant(event.category)}>
+                          {formatCategoryLabel(event.category)}
+                        </Badge>
                       </div>
                     </td>
                     <td className="px-5 py-4 text-slate-600">

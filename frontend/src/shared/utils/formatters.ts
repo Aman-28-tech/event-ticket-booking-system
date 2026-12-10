@@ -11,6 +11,15 @@
  *    Assumes backend timestamps arrive as ISO-8601 UTC strings; gracefully
  *    handles malformed strings without throwing during render.
  */
+import type { BadgeVariant } from '../components/Badge';
+
+const CATEGORY_VARIANTS: Record<string, BadgeVariant> = {
+  concert: 'indigo',
+  conference: 'slate',
+  sports: 'emerald',
+  theatre: 'amber',
+};
+
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -72,4 +81,8 @@ export function formatCategoryLabel(category: string): string {
     return 'Event';
   }
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+export function getCategoryBadgeVariant(category: string): BadgeVariant {
+  return CATEGORY_VARIANTS[category.trim().toLowerCase()] ?? 'indigo';
 }

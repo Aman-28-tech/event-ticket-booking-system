@@ -263,7 +263,9 @@ describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
   it('renders category badge variants matching EventCard and supports safe delete confirmation in AdminEventsPage', async () => {
     const user = userEvent.setup();
     vi.spyOn(eventsApi, 'searchEvents').mockResolvedValue([...CATALOG_EVENTS]);
-    const deleteSpy = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue(undefined);
+    const deleteSpy = vi
+      .spyOn(eventsApi, 'deleteEvent')
+      .mockResolvedValue({ deleted: true, id: 'evt-conf-1' });
 
     render(
       <MemoryRouter>

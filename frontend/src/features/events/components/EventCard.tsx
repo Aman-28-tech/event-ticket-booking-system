@@ -11,22 +11,16 @@
  *    Accepts an optional `now` prop for deterministic temporal rendering tests.
  */
 import { CalendarDays, MapPin, Ticket, Users } from 'lucide-react';
-import { Badge, type BadgeVariant } from '../../../shared/components/Badge';
+import { Badge } from '../../../shared/components/Badge';
 import { Button } from '../../../shared/components/Button';
 import type { EventItem } from '../../../shared/types/api.types';
 import {
   formatCategoryLabel,
   formatCurrency,
   formatEventDateTime,
+  getCategoryBadgeVariant,
   isEventStarted,
 } from '../../../shared/utils/formatters';
-
-const CATEGORY_VARIANTS: Record<string, BadgeVariant> = {
-  concert: 'indigo',
-  conference: 'slate',
-  sports: 'emerald',
-  theatre: 'amber',
-};
 
 export interface EventCardProps {
   readonly event: EventItem;
@@ -60,7 +54,7 @@ export function EventCard({ event, onBook, referenceNow }: EventCardProps) {
     <article className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant={CATEGORY_VARIANTS[event.category.toLowerCase()] ?? 'indigo'}>
+          <Badge variant={getCategoryBadgeVariant(event.category)}>
             {formatCategoryLabel(event.category)}
           </Badge>
           <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-600">
