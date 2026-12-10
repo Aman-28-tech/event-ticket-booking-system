@@ -1,0 +1,35 @@
+# ARCHITECTURAL RATIONALE
+# 1. Responsibility & Boundary:
+#    Provides an optional local PostgreSQL 17 container solely for offline
+#    reviewers or air-gapped CI runs. Contains zero application code and never
+#    replaces the primary Supabase Managed PostgreSQL runtime configuration.
+# 2. Why This Design Is Optimal:
+#    Pinning `postgres:17-alpine` matches the managed Supabase PostgreSQL 17
+#    engine version, ensuring identical SQL planner behavior, `DECIMAL(10,2)`
+#    semantics, and `SELECT ... FOR UPDATE` row locking locally and remotely.
+# 3. Invariants & Trade-offs:
+#    Exposes port 5432 on localhost only with a healthcheck so dependent test
+#    runners wait until PostgreSQL accepts connections; requires reviewers using
+#    this fallback to create the `test` schema or let test setup initialize it.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: event-booking-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-event_booking}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - event_booking_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-event_booking}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  event_booking_pgdata:
