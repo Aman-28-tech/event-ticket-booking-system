@@ -59,6 +59,16 @@ const optionalQueryString = z
   .optional()
   .transform((val) => (val && val.length > 0 ? val : undefined));
 
+const optionalQueryPrice = (fieldName: string) =>
+  optionalQueryString.refine(
+    (val) =>
+      val === undefined ||
+      (DECIMAL_PRICE_REGEX.test(val) && Number.isFinite(Number(val)) && Number(val) >= 0),
+    {
+      message: `${fieldName} must be a non-negative number with at most 2 decimal places`,
+    },
+  );
+
 export const eventIdParamSchema = z.object({
   id: z.string().uuid('Event ID must be a valid UUID'),
 });
@@ -96,24 +106,8 @@ export const searchEventsQuerySchema = z.object({
       message: 'endDate must be a valid ISO date or timestamp',
     })
     .transform((val) => (val ? (parseSearchDate(val, 'end') ?? undefined) : undefined)),
-  minPrice: optionalQueryString
-    .refine(
-      (val) =>
-        val === undefined ||
-        (DECIMAL_PRICE_REGEX.test(val) && Number.isFinite(Number(val)) && Number(val) >= 0),
-      {
-        message: 'minPrice must be a non-negative number with at most 2 decimal places',
-      },
-    ),
-  maxPrice: optionalQueryString
-    .refine(
-      (val) =>
-        val === undefined ||
-        (DECIMAL_PRICE_REGEX.test(val) && Number.isFinite(Number(val)) && Number(val) >= 0),
-      {
-        message: 'maxPrice must be a non-negative number with at most 2 decimal places',
-      },
-    ),
+  minPrice: optionalQueryPrice('minPrice'),
+  maxPrice: optionalQueryPrice('maxPrice'),
 });
 
 export type EventIdParamDto = z.infer<typeof eventIdParamSchema>;

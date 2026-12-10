@@ -131,14 +131,7 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    try {
-      await this.prisma.event.delete({ where: { id } });
-      return true;
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
-        return false;
-      }
-      throw err;
-    }
+    const result = await this.prisma.event.deleteMany({ where: { id } });
+    return result.count > 0;
   }
 }
