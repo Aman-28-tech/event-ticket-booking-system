@@ -126,10 +126,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
     const errorPayload = parsedBody as Partial<ApiErrorResponse> | null;
     const errObj = errorPayload?.error;
+    const fallbackMessage =
+      response.status >= 500
+        ? `Server error (${response.status}). Please ensure the backend API is running and try again.`
+        : `Request failed with status ${response.status}`;
+
     throw new ApiClientError(
       response.status,
       errObj?.code ?? 'REQUEST_FAILED',
-      errObj?.message ?? `Request failed with status ${response.status}`,
+      errObj?.message ?? fallbackMessage,
       errObj?.details,
     );
   }
