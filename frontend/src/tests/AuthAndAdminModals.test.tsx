@@ -1,15 +1,15 @@
 /**
  * ARCHITECTURAL RATIONALE
  * 1. Responsibility & Boundary:
- *    Exercises `LoginPage`, `RegisterPage`, `MyBookingsPage` cancellation modal
- *    flow, `AddSeatsModal` validation, and `EventFormModal` custom-category
- *    preservation using Vitest and React Testing Library.
+ *    Exercises `LoginPage`, `RegisterPage` (including duplicate `409` feedback),
+ *    `MyBookingsPage` cancellation modal flow, `AdminEventsPage` delete confirmation
+ *    and category badge parity, `AddSeatsModal`, and `EventFormModal`.
  * 2. Why This Design Is Optimal:
- *    Closes remaining UI page/modal test gaps with deterministic mocked API
- *    boundaries while verifying real DOM interactions, validation alerts, and
- *    state updates.
+ *    Uses URL/method-routed fetch handlers instead of fragile positional response
+ *    queues, keeping HTTP boundary assertions deterministic regardless of render order.
  * 3. Invariants & Trade-offs:
- *    Stubs `bookingsApi` and `globalThis.fetch` without hitting live networks.
+ *    Resets localStorage and module spies after every test to guarantee full
+ *    isolation across authentication state transitions.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,8 +19,10 @@ import { AppProviders } from '../app/providers';
 import { AppRoutes } from '../app/router';
 import { AddSeatsModal } from '../features/admin/components/AddSeatsModal';
 import { EventFormModal } from '../features/admin/components/EventFormModal';
+import { AdminEventsPage } from '../features/admin/pages/AdminEventsPage';
 import * as bookingsApi from '../features/bookings/api/bookings.api';
 import { MyBookingsPage } from '../features/bookings/pages/MyBookingsPage';
+import * as eventsApi from '../features/events/api/events.api';
 import type { BookingItem, EventItem } from '../shared/types/api.types';
 
 const SAMPLE_EVENT: EventItem = {
@@ -35,6 +37,31 @@ const SAMPLE_EVENT: EventItem = {
   createdAt: '2026-12-10T00:00:00.000Z',
   updatedAt: '2026-12-10T00:00:00.000Z',
 };
+
+const CATALOG_EVENTS: readonly EventItem[] = [
+  {
+    ...SAMPLE_EVENT,
+    id: 'evt-conf-1',
+    eventCode: 'EVT-CONF-1',
+    name: 'Cloud Architecture Forum',
+    category: 'conference',
+  },
+  {
+    ...SAMPLE_EVENT,
+    id: 'evt-sport-1',
+    eventCode: 'EVT-SPORT-1',
+    name: 'Championship Finals',
+    category: 'sports',
+  },
+  {
+    ...SAMPLE_EVENT,
+    id: 'evt-theatre-1',
+    eventCode: 'EVT-THEATRE-1',
+    name: 'Hamlet Revival',
+    category: 'theatre',
+  },
+  SAMPLE_EVENT,
+];
 
 const UPCOMING_BOOKING: BookingItem = {
   id: 'bk-cancel-1',
@@ -56,47 +83,63 @@ const UPCOMING_BOOKING: BookingItem = {
   },
 };
 
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function installFetchRouter(
+  handler: (path: string, method: string, body: Record<string, unknown> | null) => Response,
+) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const path = new URL(rawUrl, 'http://localhost:4000').pathname;
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const rawBody = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+    return handler(path, method, rawBody);
+  });
+}
+
 describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
   afterEach(() => {
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 
   it('validates login fields, surfaces server 401 errors, and navigates on valid login', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            success: false,
-            error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
-          }),
-          { status: 401, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            success: true,
-            data: {
-              token: 'valid-jwt',
-              user: {
-                id: 'u-1',
-                name: 'Aarav',
-                email: 'aarav@example.com',
-                role: 'USER',
-                createdAt: '2026-12-10T00:00:00.000Z',
-              },
+    installFetchRouter((path, method, body) => {
+      if (path.endsWith('/auth/login') && method === 'POST') {
+        if (body?.password === 'WrongPass123!') {
+          return jsonResponse(
+            {
+              success: false,
+              error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
             },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ success: true, data: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
+            401,
+          );
+        }
+        return jsonResponse({
+          success: true,
+          data: {
+            token: 'valid-jwt',
+            user: {
+              id: 'u-1',
+              name: 'Aarav',
+              email: 'aarav@example.com',
+              role: 'USER',
+              createdAt: '2026-12-10T00:00:00.000Z',
+            },
+          },
+        });
+      }
+      if (path.endsWith('/events') && method === 'GET') {
+        return jsonResponse({ success: true, data: [] });
+      }
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Unexpected route' } }, 404);
+    });
 
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -121,12 +164,24 @@ describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
     expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
   });
 
-  it('validates RegisterPage inputs and registers a new account', async () => {
+  it('validates RegisterPage inputs, displays 409 duplicate errors, and registers a new account', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
+    installFetchRouter((path, method, body) => {
+      if (path.endsWith('/auth/register') && method === 'POST') {
+        if (body?.email === 'existing@example.com') {
+          return jsonResponse(
+            {
+              success: false,
+              error: {
+                code: 'EMAIL_ALREADY_EXISTS',
+                message: 'An account with this email already exists',
+              },
+            },
+            409,
+          );
+        }
+        return jsonResponse(
+          {
             success: true,
             data: {
               token: 'new-jwt',
@@ -138,16 +193,15 @@ describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
                 createdAt: '2026-12-10T00:00:00.000Z',
               },
             },
-          }),
-          { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ success: true, data: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
+          },
+          201,
+        );
+      }
+      if (path.endsWith('/events') && method === 'GET') {
+        return jsonResponse({ success: true, data: [] });
+      }
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Unexpected route' } }, 404);
+    });
 
     render(
       <MemoryRouter initialEntries={['/register']}>
@@ -161,8 +215,17 @@ describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
     expect(screen.getByText(/full name must be at least 2 characters/i)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/full name/i), 'Meera Patel');
-    await user.type(screen.getByLabelText(/email address/i), 'meera@example.com');
+    await user.type(screen.getByLabelText(/email address/i), 'existing@example.com');
     await user.type(screen.getByLabelText(/password/i), 'StrongPass123!');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'An account with this email already exists',
+    );
+    expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/email address/i));
+    await user.type(screen.getByLabelText(/email address/i), 'meera@example.com');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     expect(await screen.findByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
@@ -194,6 +257,42 @@ describe('Auth Pages, MyBookingsPage & Admin Modals', () => {
     await waitFor(() => {
       expect(cancelSpy).toHaveBeenCalledWith(UPCOMING_BOOKING.id);
       expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    });
+  });
+
+  it('renders category badge variants matching EventCard and supports safe delete confirmation in AdminEventsPage', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(eventsApi, 'searchEvents').mockResolvedValue([...CATALOG_EVENTS]);
+    const deleteSpy = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter>
+        <AppProviders>
+          <AdminEventsPage />
+        </AppProviders>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('Cloud Architecture Forum');
+
+    expect(screen.getByText('Conference')).toHaveClass('bg-slate-100');
+    expect(screen.getByText('Sports')).toHaveClass('bg-emerald-50');
+    expect(screen.getByText('Theatre')).toHaveClass('bg-amber-50');
+    expect(screen.getByText('Workshop')).toHaveClass('bg-brand-50');
+
+    await user.click(screen.getByRole('button', { name: 'Delete Cloud Architecture Forum' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('Cloud Architecture Forum')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Cloud Architecture Forum' }));
+    await user.click(screen.getByRole('button', { name: /delete event/i }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith('evt-conf-1');
+      expect(screen.queryByText('Cloud Architecture Forum')).not.toBeInTheDocument();
     });
   });
 
