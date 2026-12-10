@@ -139,6 +139,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     );
   }
 
+  if (!parsedBody || typeof parsedBody !== 'object' || !('data' in parsedBody)) {
+    throw new ApiClientError(
+      response.status,
+      'INVALID_RESPONSE',
+      'Received an unexpected non-JSON response from the server.',
+    );
+  }
+
   const successPayload = parsedBody as ApiSuccessResponse<T>;
   return successPayload.data;
 }

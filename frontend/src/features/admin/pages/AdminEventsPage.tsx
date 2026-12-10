@@ -32,6 +32,12 @@ import {
 import { AddSeatsModal } from '../components/AddSeatsModal';
 import { EventFormModal } from '../components/EventFormModal';
 
+function sortEventsByDate(items: readonly EventItem[]): EventItem[] {
+  return [...items].sort(
+    (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime(),
+  );
+}
+
 export function AdminEventsPage() {
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -66,15 +72,13 @@ export function AdminEventsPage() {
   const handleUpsert = async (payload: UpsertEventPayload, eventId?: string) => {
     if (eventId) {
       const updated = await updateEvent(eventId, payload);
-      setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+      setEvents((prev) =>
+        sortEventsByDate(prev.map((e) => (e.id === updated.id ? updated : e))),
+      );
       showToast(`Updated "${updated.name}".`, 'success');
     } else {
       const created = await createEvent(payload);
-      setEvents((prev) =>
-        [...prev, created].sort(
-          (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime(),
-        ),
-      );
+      setEvents((prev) => sortEventsByDate([...prev, created]));
       showToast(`Created "${created.name}".`, 'success');
     }
   };

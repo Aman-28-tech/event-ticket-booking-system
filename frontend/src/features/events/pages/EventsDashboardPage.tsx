@@ -26,6 +26,7 @@ export function EventsDashboardPage() {
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [activeFilters, setActiveFilters] = useState<EventSearchFilters | null>(null);
+  const [filterResetSignal, setFilterResetSignal] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +89,7 @@ export function EventsDashboardPage() {
 
       <EventFilters
         loading={loading}
+        resetSignal={filterResetSignal}
         onApply={(filters) => {
           const hasAny = Object.values(filters).some((value) => Boolean(value));
           setActiveFilters(hasAny ? filters : null);
@@ -141,7 +143,10 @@ export function EventsDashboardPage() {
             <Button
               variant="secondary"
               className="mt-5"
-              onClick={() => setActiveFilters(null)}
+              onClick={() => {
+                setActiveFilters(null);
+                setFilterResetSignal((n) => n + 1);
+              }}
             >
               Show all upcoming events
             </Button>

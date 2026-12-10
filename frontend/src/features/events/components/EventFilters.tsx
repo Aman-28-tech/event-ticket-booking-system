@@ -12,7 +12,7 @@
  *    queries do not trigger unnecessary network chatter or stale responses.
  */
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../shared/components/Button';
 import type { EventSearchFilters } from '../../../shared/types/api.types';
 
@@ -20,11 +20,17 @@ export interface EventFiltersProps {
   readonly onApply: (filters: EventSearchFilters) => void;
   readonly onReset: () => void;
   readonly loading?: boolean;
+  readonly resetSignal?: number;
 }
 
 const CATEGORIES = ['', 'concert', 'conference', 'sports', 'theatre'] as const;
 
-export function EventFilters({ onApply, onReset, loading = false }: EventFiltersProps) {
+export function EventFilters({
+  onApply,
+  onReset,
+  loading = false,
+  resetSignal = 0,
+}: EventFiltersProps) {
   const [name, setName] = useState('');
   const [venue, setVenue] = useState('');
   const [category, setCategory] = useState('');
@@ -34,6 +40,23 @@ export function EventFilters({ onApply, onReset, loading = false }: EventFilters
   const [maxPrice, setMaxPrice] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [rangeError, setRangeError] = useState<string | null>(null);
+
+  const clearInputs = useCallback(() => {
+    setName('');
+    setVenue('');
+    setCategory('');
+    setStartDate('');
+    setEndDate('');
+    setMinPrice('');
+    setMaxPrice('');
+    setRangeError(null);
+  }, []);
+
+  useEffect(() => {
+    if (resetSignal > 0) {
+      clearInputs();
+    }
+  }, [resetSignal, clearInputs]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -61,14 +84,7 @@ export function EventFilters({ onApply, onReset, loading = false }: EventFilters
   };
 
   const handleReset = () => {
-    setName('');
-    setVenue('');
-    setCategory('');
-    setStartDate('');
-    setEndDate('');
-    setMinPrice('');
-    setMaxPrice('');
-    setRangeError(null);
+    clearInputs();
     onReset();
   };
 
