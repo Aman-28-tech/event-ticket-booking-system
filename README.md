@@ -5,7 +5,7 @@
 [![CI](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict%20mode-3178C6)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20(Supabase)-336791)
-![Tests](https://img.shields.io/badge/Tests-59%20Passing%20(41%20Backend%20%2B%2018%20Frontend)-16a34a)
+![Tests](https://img.shields.io/badge/Tests-64%20Passing%20(41%20Backend%20%2B%2023%20Frontend)-16a34a)
 
 ---
 
@@ -156,10 +156,10 @@ All automated checks pass against **real Supabase PostgreSQL 17 (`?schema=test`)
 | `backend` | `npm run typecheck` | **Passed (`0` errors)** | Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`) |
 | `backend` | `npm run lint` | **Passed (`0` errors, `0` warnings)** | ESLint (`@typescript-eslint/no-explicit-any: error`, `no-console: error`) |
 | `backend` | `npm run build` | **Passed** | `tsc` production emit to `dist/` |
-| `frontend` | `npm test` | **Passed (`18/18` tests, `7/7` files)** | EventCard disabled states, BookTicketsModal math/validation, BookingCard cancel rules, EventFilters range/reset sync, AdminRoute guards, `http-client` error handling, Admin edit sort |
+| `frontend` | `npm test` | **Passed (`23/23` tests, `8/8` files)** | EventCard disabled states, BookTicketsModal math/validation, BookingCard cancel rules, EventFilters range/reset sync, AdminRoute guards, `http-client` error handling, Login/Register validation, MyBookings cancel modal, Admin edit sort & custom category preservation |
 | `frontend` | `npm run typecheck` | **Passed (`0` errors)** | Strict TypeScript across `src/` |
 | `frontend` | `npm run lint` | **Passed (`0` errors, `0` warnings)** | ESLint + banned `@supabase/*` import enforcement |
-| `frontend` | `npm run build` | **Passed (`852ms`)** | Production Vite bundle (`dist/assets/*.js` `218.90 kB`, CSS `25.95 kB`) |
+| `frontend` | `npm run build` | **Passed (`801ms`)** | Production Vite bundle (`dist/assets/*.js` `219.02 kB`, CSS `25.95 kB`) |
 
 ### Backend V8 Coverage Breakdown (`npm run test:coverage`)
 
@@ -188,7 +188,7 @@ Core domain coverage highlights:
 1. **Planning & Specs First:** I started with a structured specification ([STRUCTURE.md](./STRUCTURE.md), [ARCHITECTURE.md](./docs/ARCHITECTURE.md), [API_CONTRACT.md](./docs/API_CONTRACT.md), and ADRs) so the generated code stayed modular (`routes -> controller -> service -> repository`) instead of turning into one large Express file.
 2. **Backend TDD Cycles (`auth`, `events`, `bookings`):** For each backend module, I had Antigravity write failing unit and Supertest specs against an isolated `?schema=test` PostgreSQL schema first, confirm the failures, implement the module, and do small cleanup refactors. I used `SELECT ... FOR UPDATE` transactions and tested parallel `Promise.all` requests to confirm zero overselling and single-winner cancellation.
 3. **Database & Security Debugging:** Working with live Supabase surfaced real operational details—like IPv6 direct hosts vs. IPv4 PgBouncer poolers (`:6543` and `:5432`), adding `&connect_timeout=15`, overriding `DIRECT_URL` when pushing migrations to `?schema=test`, pinning `HS256` in `jwt.verify`, matching cost-12 bcrypt on dummy login checks, and enabling RLS without `FORCE ROW LEVEL SECURITY` so Prisma's backend connection still works while `anon`/`authenticated` PostgREST access is blocked.
-4. **Frontend UI & Review Fixes:** I built the React + Tailwind SPA with Vitest/RTL tests, then tested the full flow in Chrome. Visual testing and a final code-review pass caught a bottom-right toast overlapping table action buttons, a missing `5xx` proxy error fallback, `EventFilters` inputs staying populated when clicking `"Show all upcoming events"` from an empty search, `AdminEventsPage` not re-sorting after editing a date, and stale screenshots showing the old toast placement—all of which I fixed, re-tested (`59/59` passing), and re-captured.
+4. **Frontend UI & Review Fixes:** I built the React + Tailwind SPA with Vitest/RTL tests, then tested the full flow in Chrome. Visual testing and code-review passes caught a bottom-right toast overlapping table action buttons, a missing `5xx` proxy error fallback, `EventFilters` inputs staying populated when clicking `"Show all upcoming events"` from an empty search, `AdminEventsPage` not re-sorting after editing a date, `EventFormModal` dropping non-preset categories on edit, and stale screenshots showing the old toast placement—all of which I fixed, covered with expanded page/modal tests (`64/64` passing), and re-captured.
 
 ### Reflection
 Using AI sped up boilerplate, Zod schemas, Prisma queries, and test scaffolding significantly, but it did not replace checking behavior against real infrastructure. The most valuable parts required hands-on verification: configuring `.env` and Supabase poolers safely without leaking secrets, checking GitHub Actions CI (`postgres:17-alpine`), visually inspecting screenshots, and fixing edge-case state sync and security details flagged during review.
