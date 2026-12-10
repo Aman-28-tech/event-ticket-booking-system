@@ -1338,3 +1338,85 @@ Running the new auth rate-limiting tests against the isolated `test` PostgreSQL 
 Running the full backend test suite with coverage, TypeScript check, ESLint, and production build to verify **GREEN** after implementing auth rate limiting.
 
 ---
+
+### Assistant — Antigravity (2026-12-10T20:11:20Z)
+
+Pushed commit `f27e692` to `origin/main` and waiting for GitHub Actions CI run `48636963073` and `Amandeep.bundle` verification to finish.
+
+---
+
+### Assistant — Antigravity (2026-12-10T20:12:13Z)
+
+Every remaining technical, security, visual-parity, and test-quality item flagged in the audit is fixed via strict **Red → Green → Refactor** commits, verified locally and in GitHub Actions CI on `f27e692`.
+
+### Honest Boundary on the `8.0 / 10` Process & AI Compliance Score
+
+The earlier `−2.0` deduction referenced **10-minute batched initial backend commits, the single-commit initial frontend, and Turn 1 / Turn 10 visible in the unedited transcript**. Those items **cannot ethically or safely be erased**:
+- **Do not backdate/rewrite commit history or delete prompt turns:** Doing so fabricates provenance and directly violates the assessment rule (*"Do not summarise, edit or convert it; summarised or edited history may lead to immediate rejection"*).
+- **What actually raises engineering credibility:** All new hardening work below followed genuine commit-by-commit **Red → Green → Refactor** increments (`0741a27` → `f27e692`), every commit carries exact two-blank-line `Co-authored-by:` trailers, the unedited session transcript remains preserved intact in [prompts/antigravity-session.jsonl](../prompts/antigravity-session.jsonl), and remaining architecture/security/UI/test deductions are closed in code and docs.
+
+---
+
+### Principal-Engineer Upgrades Completed (`0741a27` → `f27e692`)
+
+#### 1. Backend Auth Rate Limiting & Security Documentation (`0741a27`, `85b3c99`, `48d75e4`)
+- **RED (`0741a27`):** Added [rate-limit.middleware.test.ts](../backend/tests/unit/rate-limit.middleware.test.ts) (`3` unit specs exercising deterministic window expiry, per-IP isolation, headers, and bounded `maxTrackedKeys` eviction against heap DoS) and an integration spec in [auth.api.test.ts](../backend/tests/integration/auth.api.test.ts) asserting `429 RATE_LIMITED` + `Retry-After`. Confirmed failure first.
+- **GREEN (`85b3c99`):** Added `RATE_LIMITED` ([error-codes.ts](../backend/src/shared/errors/error-codes.ts)), `TooManyRequestsError` ([app-error.ts](../backend/src/shared/errors/app-error.ts)), bounded O(1) [rate-limit.middleware.ts](../backend/src/shared/middleware/rate-limit.middleware.ts), and `AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS` config in [env.ts](../backend/src/config/env.ts), wired into [auth.routes.ts](../backend/src/modules/auth/auth.routes.ts) and [app.ts](../backend/src/app.ts).
+- **DOCS (`48d75e4`):** Updated [003-backend-jwt-rbac-authentication.md](../docs/adr/003-backend-jwt-rbac-authentication.md) (HS256 algorithm pinning, cost-12 dummy bcrypt timing parity, `429` throttling, and `token_version`/Redis revocation evolution path), [API_CONTRACT.md](../docs/API_CONTRACT.md), [.env.example](../.env.example), and [STRUCTURE.md](../STRUCTURE.md).
+
+#### 2. Frontend Category Badge Parity & Hardened RTL Specs (`95647cb`, `54b0ad6`)
+- **RED (`95647cb`):** Refactored [AuthAndAdminModals.test.tsx](../frontend/src/tests/AuthAndAdminModals.test.tsx) to URL/method-routed `fetch` stubs (`installFetchRouter`) and added specs for `RegisterPage` duplicate-email `409` handling, `AdminEventsPage` safe delete modal cancellation/confirmation, and semantic category badge colors (`conference` slate, `sports` emerald, `theatre` amber, `workshop` indigo fallback). Confirmed failure against `AdminEventsPage`.
+- **GREEN / REFACTOR (`54b0ad6`):** Extracted shared `getCategoryBadgeVariant` into [formatters.ts](../frontend/src/shared/utils/formatters.ts) and unified [EventCard.tsx](../frontend/src/features/events/components/EventCard.tsx) + [AdminEventsPage.tsx](../frontend/src/features/admin/pages/AdminEventsPage.tsx).
+
+#### 3. Screenshot Refresh, Metrics, Prompts & CI Verification (`f27e692`)
+- Re-captured [05-admin-portal.png](../docs/screenshots/05-admin-portal.png) (`1440×900`) showing distinct semantic category badges in the Admin Portal table with zero toast overlap.
+- Updated [README.md](../README.md) (`69 Passing (45 Backend + 24 Frontend)`) and regenerated verified [prompts/antigravity-session.jsonl](../prompts/antigravity-session.jsonl) (`783` valid JSONL lines, `1,925,729` bytes) and [prompts/prompt.md](../prompts/prompt.md) (`14` turns, `117,007` bytes) with `0` leaked secrets.
+
+---
+
+### Final Observed Verification Matrix (`HEAD` = `f27e692`)
+
+| Check | Result | Observed Details |
+| :--- | :--- | :--- |
+| Backend Tests & V8 Coverage | **Passed** (`8/8` files, `45/45` tests) | `16` unit specs + `29` real Postgres `?schema=test` integration/race specs; **`88.50%` stmts/lines** (`1324/1496`), **`93.39%` funcs** (`99/106`), **`82.70%` branches** (`263/318`); `rate-limit.middleware.ts` **`92.72%`** stmts/lines |
+| Backend Typecheck, Lint, Build | **Passed** | `tsc --noEmit`, `eslint src tests`, `tsc` exited `0` |
+| Frontend Tests (`npm test`) | **Passed** (`8/8` files, `24/24` tests) | Vitest + RTL (`2.08s`), URL-routed `fetch` handlers, `0` errors |
+| Frontend Typecheck, Lint, Build | **Passed** | `tsc --noEmit`, `eslint src`, `vite build` (`843ms`, `219.05 kB` JS / `25.95 kB` CSS) |
+| GitHub Actions CI | **Passed** ([Run `48636963073`](https://github.com/Aman-28-tech/event-ticket-booking-system/actions/runs/48636963073)) | Backend (`postgres:17-alpine`) & Frontend jobs both `conclusion: "success"` |
+| Git Repo & Offline Bundle | **Clean & Verified** | `origin/main` synced at `f27e692`; [Amandeep.bundle](../Amandeep.bundle) verified (`Amandeep.bundle is okay`); `git status -s` clean |
+
+---
+
+### Quick Interview Talking Points to Keep Sharp
+
+Since your raw prompts remain visible to reviewers, being fluent in these 4 design trade-offs turns transparency into an advantage:
+1. **Concurrency & Deadlock Prevention:** Why [booking.repository.ts](../backend/src/modules/bookings/booking.repository.ts) locks `events` (`SELECT ... FOR UPDATE`) for booking and acquires **parent-before-child (`events -> bookings`)** locks for cancellation (avoiding AB/BA lock-inversion deadlocks under concurrent event edits/deletes).
+2. **Database Integrity & RLS:** Why monetary math uses PostgreSQL `DECIMAL(10, 2)` + `Prisma.Decimal` + frontend integer cents, and why Supabase RLS omits `FORCE ROW LEVEL SECURITY` so Prisma's role works while `anon`/`authenticated` PostgREST access stays blocked.
+3. **Auth Defense-in-Depth:** How `HS256` algorithm pinning, cost-12 dummy bcrypt verification, bounded `maxTrackedKeys` eviction in [rate-limit.middleware.ts](../backend/src/shared/middleware/rate-limit.middleware.ts), and the `token_version` / Redis scaling path work together.
+4. **Live QA Fixes:** Walking through the toast overlap catch, `EventFilters` `resetSignal` state sync, `AdminEventsPage` edit re-sort + `getCategoryBadgeVariant` unification, and `EventFormModal` custom category preservation.
+
+---
+
+## Turn 15 — User (2026-12-11T01:37:08+05:30)
+
+sync to github
+
+---
+
+### Assistant — Antigravity (2026-12-10T20:12:38Z)
+
+Your local `main` branch is completely synced with GitHub (`Everything up-to-date`):
+
+- **Branch / Head:** `main` -> `f27e692` (`docs(submission): refresh Admin screenshot, README metrics, and raw prompt exports`)
+- **CI Status:** Passed (`48636963073`, `46s`)
+- **Working Tree:** Clean (`## main...origin/main`)
+
+Note: if you made edits in [README.md](../README.md) that are still unsaved in the editor, press `Cmd+S` and let me know so I can commit and push them.
+
+---
+
+## Turn 16 — User (2026-12-11T01:45:04+05:30)
+
+remove that person from contributors
+
+---
